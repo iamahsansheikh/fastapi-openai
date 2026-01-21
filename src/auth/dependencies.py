@@ -1,0 +1,32 @@
+from typing import Optional
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError, jwt
+
+
+SECRET_KEY = "a-string-secret-at-least-256-bits-long"
+ALGORITHM = "HS256"
+
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token", auto_error=False)
+
+
+def get_user_identifier(token: Optional[str] = Depends(oauth2_scheme)):
+    if token is None:
+        return "global_unauthenticated_user"
+
+    credential_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        details="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            raise credential_exception
+
+    except JWTError:
+        raise credential_exception
+    return user_id
